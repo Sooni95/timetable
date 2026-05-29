@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>초등 AI 연수 타임테이블 편집기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --purple-50:#EEEDFE;--purple-200:#AFA9EC;--purple-600:#534AB7;--purple-800:#3C3489;
+  --teal-50:#E1F5EE;--teal-200:#5DCAA5;--teal-600:#0F6E56;--teal-800:#085041;
+  --amber-50:#FAEEDA;--amber-600:#854F0B;--amber-800:#633806;
+  --coral-50:#FAECE7;--coral-600:#993C1D;--coral-800:#712B13;
+  --indigo-50:#EEF0FE;--indigo-600:#4048B5;--indigo-800:#2D3490;
+  --gray-50:#F9F8F5;--gray-100:#F4F3F0;--gray-200:#E8E7E2;--gray-400:#888780;--gray-600:#5F5E5A;--gray-800:#2C2C2A;
+  --bg:#FAFAF8;--surface:#fff;--border:#E8E7E2;
+  --text:#1A1A18;--text2:#5F5E5A;--text3:#9F9E98;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+.header{background:var(--gray-800);padding:1.25rem 2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;}
+.hdr-title{font-size:15px;font-weight:700;color:#fff;}
+.hdr-sub{font-size:11px;color:var(--gray-400);margin-top:2px;}
+.hdr-right{display:flex;gap:8px;}
+.btn{padding:6px 14px;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:none;font-family:'Noto Sans KR',sans-serif;transition:all .15s;}
+.btn-ghost{background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);}
+.btn-ghost:hover{background:rgba(255,255,255,0.18);}
+.btn-primary{background:#fff;color:var(--gray-800);}
+.btn-primary:hover{background:#f0f0ef;}
+
+/* Tab nav — pill style */
+.tab-nav{background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:6px;padding:.6rem 1.5rem;overflow-x:auto;align-items:center;}
+.tab-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:.4rem 1rem;border-radius:20px;
+  border:1.5px solid var(--border);
+  background:var(--gray-100);
+  cursor:pointer;font-family:'Noto Sans KR',sans-serif;
+  font-size:11px;font-weight:500;color:var(--text2);
+  transition:all .18s;white-space:nowrap;
+  box-shadow:0 1px 3px rgba(0,0,0,0.04);
+}
+.tab-btn:hover{background:var(--surface);border-color:var(--gray-400);color:var(--text);transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,0.1);}
+.tab-btn[data-tab="t1a"].active{background:var(--purple-50);border-color:var(--purple-600);color:var(--purple-800);box-shadow:0 2px 8px rgba(83,74,183,0.18);}
+.tab-btn[data-tab="t1b"].active{background:var(--indigo-50);border-color:var(--indigo-600);color:var(--indigo-800);box-shadow:0 2px 8px rgba(64,72,181,0.18);}
+.tab-btn[data-tab="t2"].active{background:var(--teal-50);border-color:var(--teal-600);color:var(--teal-800);box-shadow:0 2px 8px rgba(15,110,86,0.18);}
+.tab-btn[data-tab="t3"].active{background:var(--amber-50);border-color:var(--amber-600);color:var(--amber-800);box-shadow:0 2px 8px rgba(133,79,11,0.18);}
+.tab-btn[data-tab="t4"].active{background:var(--coral-50);border-color:var(--coral-600);color:var(--coral-800);box-shadow:0 2px 8px rgba(153,60,29,0.18);}
+.tdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* Toolbar */
+.toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:.55rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
+.toolbar-hint{font-size:11px;color:var(--text3);}
+.counter-wrap{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap;}
+.counter{display:flex;align-items:center;gap:4px;font-size:10px;font-family:'DM Mono',monospace;padding:3px 9px;border-radius:20px;background:var(--gray-100);color:var(--text2);}
+.counter .cnt{font-weight:700;color:var(--text);}
+
+/* Main */
+.main{display:flex;height:calc(100vh - 141px);overflow:hidden;}
+
+/* Sidebar */
+.sidebar{width:215px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:.75rem;}
+.sidebar-title{font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:.5rem;padding:0 2px;}
+.palette-block{padding:7px 10px;border-radius:6px;margin-bottom:4px;cursor:grab;user-select:none;border:1px solid transparent;transition:transform .1s,box-shadow .1s;}
+.palette-block:hover{transform:translateX(2px);box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.palette-block:active{cursor:grabbing;}
+.pb-title{font-size:11px;font-weight:500;line-height:1.35;}
+.pb-sub{font-size:9px;opacity:.7;margin-top:2px;line-height:1.3;}
+.pb-badge{display:inline-block;font-size:8px;font-weight:700;padding:1px 5px;border-radius:10px;margin-bottom:3px;}
+.palette-sep{height:1px;background:var(--border);margin:.6rem 0;}
+.palette-custom-title{font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:.4rem;padding:0 2px;}
+.custom-block-wrap{position:relative;margin-bottom:4px;}
+.custom-block-wrap .palette-block{margin-bottom:0;padding-right:24px;}
+.del-custom-btn{position:absolute;top:5px;right:5px;width:15px;height:15px;border-radius:50%;background:rgba(0,0,0,0.12);color:var(--text2);font-size:8px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.del-custom-btn:hover{background:rgba(180,40,40,0.7);color:#fff;}
+.palette-add-btn{width:100%;padding:7px;border-radius:7px;border:1.5px dashed var(--border);background:none;cursor:pointer;font-size:11px;color:var(--text3);font-family:'Noto Sans KR',sans-serif;display:flex;align-items:center;justify-content:center;gap:5px;margin-top:6px;transition:all .15s;}
+.palette-add-btn:hover{border-color:var(--gray-400);color:var(--text2);background:var(--gray-50);}
+.add-plus{font-size:16px;line-height:1;font-weight:300;}
+
+/* Timetable */
+.timetable-wrap{flex:1;overflow:auto;padding:1rem 1.5rem 2rem;}
+.panel{display:none;}
+.panel.active{display:block;}
+.panel-info{margin-bottom:.75rem;}
+.ptitle{font-size:13px;font-weight:700;}
+.pdesc{font-size:10px;color:var(--text2);margin-top:2px;}
+.pdesc-warn{font-size:10px;color:#854F0B;margin-top:4px;padding:5px 10px;background:#FFF8F0;border-left:2px solid #EF9F27;border-radius:0 4px 4px 0;line-height:1.6;}
+
+table.tt{width:100%;border-collapse:collapse;min-width:600px;}
+table.tt thead th{padding:8px 10px;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);background:var(--gray-100);border:1px solid var(--border);text-align:center;white-space:nowrap;}
+table.tt tbody td{border:1px solid var(--border);vertical-align:top;min-width:170px;}
+.time-cell{padding:7px 10px;background:var(--gray-50);vertical-align:middle;min-width:100px;max-width:100px;width:100px;white-space:nowrap;}
+.time-main{font-size:10px;font-weight:500;font-family:'DM Mono',monospace;color:var(--text);}
+.time-num{font-size:8px;color:var(--text3);margin-top:1px;}
+.drop-zone{min-height:58px;padding:3px;transition:background .15s;position:relative;}
+.drop-zone.drag-over{background:rgba(83,74,183,0.07)!important;outline:2px dashed var(--purple-200);outline-offset:-2px;border-radius:4px;}
+.drop-zone.empty-hint::after{content:'여기에 놓으세요';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:9px;color:var(--text3);white-space:nowrap;pointer-events:none;}
+.sess-block{padding:7px 9px;border-radius:5px;margin:2px;cursor:grab;user-select:none;border:1px solid transparent;position:relative;transition:box-shadow .1s,transform .1s;}
+.sess-block:hover{box-shadow:0 2px 8px rgba(0,0,0,0.12);transform:translateY(-1px);}
+.sess-block:active{cursor:grabbing;}
+.sess-block.dragging{opacity:.35;}
+.sb-badge{display:inline-block;font-size:8px;font-weight:700;padding:1px 5px;border-radius:10px;margin-bottom:3px;}
+.sb-title{font-size:11px;font-weight:500;line-height:1.35;}
+.sb-sub{font-size:9px;opacity:.65;margin-top:2px;line-height:1.3;}
+.del-btn{position:absolute;top:4px;right:4px;width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,0.15);color:#fff;font-size:8px;line-height:14px;text-align:center;cursor:pointer;display:none;border:none;padding:0;}
+.sess-block:hover .del-btn{display:block;}
+.del-btn:hover{background:rgba(200,50,50,0.75)!important;}
+.break-cell{padding:6px 10px;text-align:center;font-size:10px;color:var(--text3);font-style:italic;background:var(--gray-100);}
+.empty-cell{background:var(--gray-50);}
+
+/* Block color classes */
+.c-p-com{background:#EEEDFE;border-color:#AFA9EC;}
+.c-p-main{background:#E0DEFA;border-color:#C5C0F0;}
+.c-p-light{background:#F4F3FE;border-color:#D8D6F8;}
+.c-i-com{background:#EEF0FE;border-color:#B8BCF6;}
+.c-i-main{background:#D8DCF8;border-color:#B8BCF6;}
+.c-tl-com{background:#E1F5EE;border-color:#9FE1CB;}
+.c-tl-main{background:#C8EDE0;border-color:#9FE1CB;}
+.c-am-com{background:#FAEEDA;border-color:#FAC775;}
+.c-am-main{background:#FDE3B0;border-color:#FAC775;}
+.c-co-com{background:#FAECE7;border-color:#F5C4B3;}
+.c-co-main{background:#FADDD3;border-color:#F5C4B3;}
+
+/* Trash */
+.trash-zone{position:fixed;bottom:20px;right:20px;width:46px;height:46px;border-radius:50%;background:var(--gray-800);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.22);transition:all .2s;opacity:.55;z-index:100;border:2px solid rgba(255,255,255,0.1);}
+.trash-zone.drag-over{background:#c0392b;opacity:1;transform:scale(1.1);}
+.trash-zone:hover{opacity:1;}
+
+/* Toast */
+.toast{position:fixed;bottom:76px;right:20px;background:var(--gray-800);color:#fff;padding:7px 15px;border-radius:8px;font-size:11px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:200;}
+.toast.show{opacity:1;}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-box{background:var(--surface);border-radius:14px;width:370px;max-width:92vw;padding:1.5rem;box-shadow:0 20px 60px rgba(0,0,0,0.2);transform:translateY(10px);transition:transform .2s;}
+.modal-overlay.open .modal-box{transform:translateY(0);}
+.modal-heading{font-size:14px;font-weight:700;margin-bottom:1.25rem;}
+.modal-label{display:block;font-size:10px;font-weight:500;color:var(--text2);margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase;}
+.modal-input,.modal-textarea{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;font-family:'Noto Sans KR',sans-serif;color:var(--text);background:var(--bg);margin-bottom:.85rem;outline:none;transition:border-color .15s;resize:none;}
+.modal-input:focus,.modal-textarea:focus{border-color:var(--gray-400);}
+.color-row{display:flex;gap:7px;margin-bottom:1rem;flex-wrap:wrap;}
+.color-swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:all .15s;}
+.color-swatch.sel{border-color:#1A1A18;transform:scale(1.2);}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;}
+.btn-cancel{background:var(--gray-100);color:var(--text2);border:1px solid var(--border);}
+.btn-cancel:hover{background:var(--gray-200);}
+.btn-add-block{background:var(--gray-800);color:#fff;}
+.btn-add-block:hover{background:#444;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="hdr-title">초등 AI 교원 역량 강화 연수 — 타임테이블 편집기</div>
+    <div class="hdr-sub">블록을 드래그해서 시간대를 자유롭게 조정하세요</div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn btn-ghost" onclick="resetCurrent()">현재 탭 초기화</button>
+    <button class="btn btn-primary" onclick="exportHTML()">HTML 저장</button>
+  </div>
+</div>
+
+<div class="tab-nav" id="tabNav"></div>
+
+<div class="toolbar">
+  <span class="toolbar-hint">💡 왼쪽 팔레트에서 끌어다 놓기 · 블록끼리 자리 바꾸기 · 블록 위 ✕로 삭제</span>
+  <div class="counter-wrap" id="counterWrap"></div>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-title">블록 팔레트</div>
+    <div id="palette"></div>
+  </div>
+  <div class="timetable-wrap" id="timetableWrap"></div>
+</div>
+
+<div class="trash-zone" id="trashZone" title="여기에 놓으면 삭제">🗑</div>
+<div class="toast" id="toast"></div>
+
+<!-- 블록 만들기 모달 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-heading">+ 새 블록 만들기</div>
+    <label class="modal-label">제목</label>
+    <input class="modal-input" id="newTitle" type="text" placeholder="예) AI 수업 토의" maxlength="40">
+    <label class="modal-label">설명 (선택)</label>
+    <textarea class="modal-textarea" id="newSub" placeholder="예) 모둠별 아이디어 공유" rows="2" maxlength="60"></textarea>
+    <label class="modal-label">색상</label>
+    <div class="color-row" id="colorRow"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn btn-add-block" onclick="submitNewBlock()">팔레트에 추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Time slots ──
+var TIMES = [
+  {t:'09:00–09:50',n:'1교시'},{t:'10:00–10:50',n:'2교시'},
+  {t:'11:00–11:50',n:'3교시'},{t:'12:00–12:50',n:'4교시'},
+  {t:'BREAK',n:''},
+  {t:'14:00–14:50',n:'5교시'},{t:'15:00–15:50',n:'6교시'},
+  {t:'16:00–16:50',n:'7교시'},{t:'17:00–17:50',n:'8교시'},
+  {t:'18:00–18:50',n:'9교시'}
+];
+var TIMES_PM = [
+  {t:'13:00–13:50',n:'입실·등록'},
+  {t:'14:00–14:50',n:'1교시'},{t:'15:00–15:50',n:'2교시'},
+  {t:'16:00–16:50',n:'3교시'},{t:'17:00–17:50',n:'4교시'},
+  {t:'18:00–18:50',n:'5교시'}
+];
+
+// ── Block definitions ──
+var BLOCKS = {
+  // purple: 기초
+  p_orientation:{color:'c-p-com',badge:'공통',title:'오리엔테이션 및 기조강연',sub:'연수 안내 · 모둠 구성 · AI 교육 현황과 방향'},
+  p_ethics:{color:'c-p-com',badge:'공통',title:'(공통강의) 인공지능 윤리',sub:'AI로 인한 사회 변화 · 올바른 AI 사용'},
+  p_ai_understand:{color:'c-p-main',title:'인공지능의 이해',sub:'AI 개념 · 컴퓨터와 AI의 관계 · 생활 속 AI 사례'},
+  p_data1:{color:'c-p-main',title:'인공지능과 학습 — 데이터 Ⅰ',sub:'데이터 의미와 중요성 · 아날로그/디지털 데이터'},
+  p_data2:{color:'c-p-main',title:'인공지능과 학습 — 데이터 Ⅱ',sub:'AI 학습에 활용되는 데이터 · 데이터 수집과 분류'},
+  p_data3:{color:'c-p-main',title:'인공지능과 학습 — 데이터 Ⅲ',sub:'데이터 편향 · 학습 데이터 품질의 중요성'},
+  p_prog1:{color:'c-p-main',title:'인공지능과 학습 — 문제해결과 프로그래밍',sub:'문제 발견 · 해결방법 탐색 · 알고리즘 표현'},
+  p_prog2:{color:'c-p-main',title:'인공지능과 학습 — 프로그래밍 실습',sub:'협력적 프로그래밍과 공유 (엔트리 등)'},
+  p_ml_basic:{color:'c-p-main',title:'인공지능과 학습 — 기계학습 기초',sub:'기계학습 기초 개념 · 학습 유형 소개'},
+  p_ml:{color:'c-p-main',title:'인공지능과 학습 — 기계학습',sub:'기계학습 개념 · AI가 학습하는 과정 · AI 모델'},
+  p_social:{color:'c-p-main',title:'인공지능의 사회적 영향',sub:'AI 기술 발전의 빛과 그림자 · 교육 맥락 연계'},
+  p_proj1:{color:'c-p-main',title:'인공지능 활용 문제해결 프로젝트 Ⅰ',sub:'실생활 문제 해결 사례 탐색 · 프로젝트 설계'},
+  p_proj2:{color:'c-p-main',title:'인공지능 활용 문제해결 프로젝트 Ⅱ',sub:'프로젝트 구현 · 결과 발표 및 공유'},
+  p_proj3:{color:'c-p-main',title:'인공지능 활용 문제해결 프로젝트 Ⅲ',sub:'수업아이디어 공유 및 토의토론'},
+  p_proj4:{color:'c-p-main',title:'인공지능 활용 문제해결 프로젝트 Ⅳ',sub:'수업 적용 아이디어 정리 · 현장 적용 방안'},
+  p_idea:{color:'c-p-light',title:'수업아이디어 공유 및 토의토론',sub:'모둠별 아이디어 발표 · 피드백 · 네트워킹'},
+  // teal: 심화
+  tl_orientation:{color:'c-tl-com',badge:'공통',title:'오리엔테이션 및 기조강연',sub:'연수 안내 · 모둠 구성 · AI 교육 동향'},
+  tl_ethics:{color:'c-tl-com',badge:'공통',title:'(공통강의) 인공지능 윤리 심화',sub:'AI 편향 · 책임 · 데이터 윤리 · 교육 맥락 적용'},
+  tl_data:{color:'c-tl-main',title:'데이터와 AI 심화 이해',sub:'데이터 전처리 · 편향 분석 · 품질 관리'},
+  tl_ml1:{color:'c-tl-main',title:'기계학습 심화 Ⅰ',sub:'지도학습 · 비지도학습 원리와 사례'},
+  tl_ml2:{color:'c-tl-main',title:'기계학습 심화 Ⅱ',sub:'AI 모델 실습 (엔트리 / 티처블머신)'},
+  tl_ml_explore:{color:'c-tl-main',title:'AI 학습 과정 탐구',sub:'AI 모델 학습 체험 · 결과 해석'},
+  tl_social:{color:'c-tl-main',title:'AI의 사회적 영향 심화',sub:'초등 교육 맥락 연계 · 책임있는 AI 활용'},
+  tl_teach1:{color:'c-tl-main',title:'AI 활용 교수학습 설계 Ⅰ',sub:'교육과정 재구성 전략 · 학교자율시간 연계'},
+  tl_teach2:{color:'c-tl-main',title:'AI 활용 교수학습 설계 Ⅱ',sub:'수업 아이디어 구체화 · 모둠 설계 실습'},
+  tl_case1:{color:'c-tl-main',title:'수업 사례 분석 Ⅰ',sub:'초등 AI 수업 우수사례 탐색'},
+  tl_case2:{color:'c-tl-main',title:'수업 사례 분석 Ⅱ',sub:'교과 연계 수업 사례 · 적용 방안 토의'},
+  tl_proj1:{color:'c-tl-main',title:'AI 활용 프로젝트 Ⅰ',sub:'문제 정의 · 데이터 수집 계획'},
+  tl_proj2:{color:'c-tl-main',title:'AI 활용 프로젝트 Ⅱ',sub:'모델 설계 및 구현'},
+  tl_proj3:{color:'c-tl-main',title:'AI 활용 프로젝트 Ⅲ',sub:'결과 발표 · 모둠별 피드백'},
+  tl_eval:{color:'c-tl-main',title:'AI 수업 평가 설계',sub:'평가도구 개발 · 루브릭 작성 실습'},
+  tl_design_present:{color:'c-tl-main',title:'모둠 수업 설계 발표',sub:'팀별 수업 설계 공유 · 상호 피드백'},
+  tl_curriculum:{color:'c-tl-main',title:'실과 AI·정보 교육과정 분석',sub:'2022 개정 교육과정 내용 체계 이해'},
+  tl_strategy:{color:'c-tl-main',title:'교수학습 전략 탐색',sub:'모둠 토의 · 수업 아이디어 공유'},
+  tl_idea:{color:'c-tl-main',title:'수업아이디어 공유 및 토의토론',sub:'현장 적용 방안 토론 · 네트워킹'},
+  tl_apply:{color:'c-tl-main',title:'현장 적용 계획 공유',sub:'수업 적용 로드맵 · 모둠별 발표'},
+  // amber: 지식심화
+  am_orientation:{color:'c-am-com',badge:'공통',title:'오리엔테이션 및 기조강연',sub:'연수 안내 · 모듈 선택 안내 · AI 기술 동향'},
+  am_keynote:{color:'c-am-com',badge:'공통',title:'(공통강의) 기조강연',sub:'AI 기술 변화와 교사 전문성 강화 방향'},
+  am_modA1:{color:'c-am-main',title:'모듈 A — 심화 Ⅰ',sub:'데이터 구조 · 전처리 · 시각화 심화'},
+  am_modA2:{color:'c-am-main',title:'모듈 A — 심화 Ⅱ',sub:'알고리즘 · 데이터 연계 분석 실습'},
+  am_modA3:{color:'c-am-main',title:'모듈 A — 심화 Ⅲ',sub:'데이터 기반 문제해결 실습'},
+  am_modAd:{color:'c-am-main',title:'모듈 A — 정리 및 토의',sub:'데이터 지식 교과 연계 방안 토의'},
+  am_modB0:{color:'c-am-main',title:'모듈 B — 오리엔테이션',sub:'생성형 AI 개요 · 최신 동향'},
+  am_modB1:{color:'c-am-main',title:'모듈 B — 심화 Ⅰ',sub:'생성형 AI 원리 이해 (LLM · 이미지 AI)'},
+  am_modB2:{color:'c-am-main',title:'모듈 B — 심화 Ⅱ',sub:'생성형 AI 실습 · 교과 연계 활용'},
+  am_modBd:{color:'c-am-main',title:'모듈 B — 정리 및 토의',sub:'생성형 AI 교과 연계 적용 방안'},
+  am_modC1:{color:'c-am-main',title:'모듈 C — 심화 Ⅰ',sub:'기계학습 심화 원리 · 딥러닝 개념'},
+  am_modC2:{color:'c-am-main',title:'모듈 C — 심화 Ⅱ',sub:'기계학습 체험 실습 · 결과 해석'},
+  am_modCd:{color:'c-am-main',title:'모듈 C — 정리 및 토의',sub:'기계학습 원리 정리 · 교과 연계 방안'},
+  am_modD0:{color:'c-am-main',title:'모듈 D — 오리엔테이션',sub:'AI 윤리 개요 · 정책 현황 · 교육 방향'},
+  am_modD1:{color:'c-am-main',title:'모듈 D — 심화 Ⅰ',sub:'AI 윤리 심화 · 편향 분석 · 사회적 영향'},
+  am_modD2:{color:'c-am-main',title:'모듈 D — 심화 Ⅱ',sub:'AI 윤리 토의 · 실생활 적용 사례'},
+  am_modDd:{color:'c-am-main',title:'모듈 D — 정리 및 토의',sub:'AI 윤리 교육 실천 방안'},
+  am_link:{color:'c-am-main',title:'모듈 간 연계 탐색',sub:'선택 모듈 심화 설계 · 자율 학습'},
+  am_summary:{color:'c-am-main',title:'모듈 간 연계 종합 정리',sub:'4개 모듈 연계 내용 총정리 · 교과 적용'},
+  am_idea:{color:'c-am-main',title:'수업아이디어 공유 및 토의토론',sub:'모듈별 교과 적용 아이디어 발표 · 네트워킹'},
+  am_free:{color:'c-am-main',title:'자율 탐구 시간',sub:'모둠별 심화 학습 · 질의응답'},
+  // coral: 전문
+  co_orientation:{color:'c-co-com',badge:'공통',title:'오리엔테이션 및 기조강연',sub:'연수 안내 · 팀 구성 · AI 교육 리더십'},
+  co_keynote:{color:'c-co-com',badge:'공통',title:'(공통강의) AI 교육 리더십',sub:'전문 교원 역할 · AI 수업 혁신 방향'},
+  co_curriculum:{color:'c-co-main',title:'교육과정 재구성 이론',sub:'2022 개정 교육과정 · 학교자율시간 분석'},
+  co_framework:{color:'c-co-main',title:'AI 수업 설계 프레임워크',sub:'러닝디자인 방법론 · 내용·방법·평가 디자인'},
+  co_proj1:{color:'c-co-main',title:'수업설계 프로젝트 Ⅰ',sub:'주제 선정 · 탐구 질문 설계 · 팀 빌딩'},
+  co_proj2:{color:'c-co-main',title:'수업설계 프로젝트 Ⅱ',sub:'개념 기반 탐구 학습 설계 심화'},
+  co_proj3:{color:'c-co-main',title:'수업설계 프로젝트 Ⅲ',sub:'평가도구 개발 및 루브릭 작성'},
+  co_proj4:{color:'c-co-main',title:'수업설계 프로젝트 Ⅳ',sub:'수업자료 개발 · 교수학습 시나리오 작성'},
+  co_proj5:{color:'c-co-main',title:'수업설계 프로젝트 Ⅴ',sub:'교수학습 전략 정교화 · 모둠 작업'},
+  co_midpresent:{color:'c-co-main',title:'중간 발표 및 피드백',sub:'팀별 설계 중간 점검 · 강사 피드백'},
+  co_finalpresent1:{color:'c-co-main',title:'프로젝트 최종 발표 Ⅰ',sub:'팀별 수업 설계 최종 발표'},
+  co_finalpresent2:{color:'c-co-main',title:'프로젝트 최종 발표 Ⅱ',sub:'팀별 발표 · 동료 피드백'},
+  co_peer:{color:'c-co-main',title:'상호 피드백 및 수정',sub:'피어리뷰 · 보완 토의'},
+  co_case:{color:'c-co-main',title:'AI 교육 사례 분석',sub:'국내외 AI 수업 우수 사례 탐색'},
+  co_case_dis:{color:'c-co-main',title:'사례 분석 토의',sub:'모둠별 시사점 정리 · 적용 가능성 탐색'},
+  co_teamwork:{color:'c-co-main',title:'팀 프로젝트 심화 작업',sub:'발표 자료 제작 · 시연 준비'},
+  co_policy:{color:'c-co-main',title:'AI 교육 정책 이해',sub:'교사 역할 · 리더십 · 지속적 전문성 강화'},
+  co_apply:{color:'c-co-main',title:'현장 적용 계획 수립',sub:'실천 로드맵 작성 · 팀별 공유'},
+  co_network:{color:'c-co-main',title:'네트워킹 및 마무리',sub:'연수생 네트워크 구성 · 향후 계획 공유'},
+  co_idea:{color:'c-co-main',title:'수업아이디어 공유 및 토의토론',sub:'성찰 · 현장 적용 의지 공유'},
+  co_free:{color:'c-co-main',title:'자율 프로젝트 작업',sub:'팀별 수업 설계 자율 작업'}
+};
+
+// ── Tab configs ──
+var TABS = [
+  {id:'t1a',label:'기초 15차시 (1박2일)',dot:'#534AB7',days:['1일차','2일차'],
+   note:'대구 1차(인터불고), 광주 5차 등 · 총 16차시',warn:null,
+   times:[TIMES,TIMES],
+   initial:[
+    {d:0,r:0,k:'p_orientation'},{d:0,r:1,k:'p_ethics'},{d:0,r:2,k:'p_ai_understand'},{d:0,r:3,k:'p_data1'},
+    {d:0,r:5,k:'p_data2'},{d:0,r:6,k:'p_data3'},{d:0,r:7,k:'p_prog1'},{d:0,r:8,k:'p_prog2'},{d:0,r:9,k:'p_ml_basic'},
+    {d:1,r:0,k:'p_ml'},{d:1,r:1,k:'p_social'},{d:1,r:2,k:'p_proj1'},{d:1,r:3,k:'p_proj2'},
+    {d:1,r:5,k:'p_proj3'},{d:1,r:6,k:'p_proj4'},{d:1,r:7,k:'p_idea'}
+   ]},
+  {id:'t1b',label:'기초 15차시 (2박3일)',dot:'#4048B5',days:['1일차','2일차','3일차'],
+   note:'서울 2~4차, 대구 동계 등 · 총 16차시 · 3일차 오전 종료',warn:null,
+   times:[TIMES,TIMES,TIMES],
+   initial:[
+    {d:0,r:0,k:'p_orientation'},{d:0,r:1,k:'p_ethics'},{d:0,r:2,k:'p_ai_understand'},{d:0,r:3,k:'p_data1'},
+    {d:0,r:5,k:'p_data2'},{d:0,r:6,k:'p_ml_basic'},{d:0,r:7,k:'p_data3'},
+    {d:1,r:0,k:'p_prog1'},{d:1,r:1,k:'p_prog2'},{d:1,r:2,k:'p_ml'},{d:1,r:3,k:'p_social'},
+    {d:1,r:5,k:'p_proj1'},{d:1,r:6,k:'p_proj2'},
+    {d:2,r:0,k:'p_proj3'},{d:2,r:1,k:'p_proj4'},{d:2,r:2,k:'p_idea'}
+   ]},
+  {id:'t2',label:'AI 수업 역량 강화 (심화)',dot:'#0F6E56',days:['1일차','2일차','3일차'],
+   note:'총 22차시 (공통2 + 분반20) · 분반 25~30명',warn:null,
+   times:[TIMES,TIMES,TIMES],
+   initial:[
+    {d:0,r:0,k:'tl_orientation'},{d:0,r:1,k:'tl_ethics'},{d:0,r:2,k:'tl_data'},{d:0,r:3,k:'tl_ml1'},
+    {d:0,r:5,k:'tl_ml2'},{d:0,r:6,k:'tl_ml_explore'},{d:0,r:7,k:'tl_social'},{d:0,r:8,k:'tl_teach1'},{d:0,r:9,k:'tl_teach2'},
+    {d:1,r:0,k:'tl_case1'},{d:1,r:1,k:'tl_case2'},{d:1,r:2,k:'tl_proj1'},{d:1,r:3,k:'tl_proj2'},
+    {d:1,r:5,k:'tl_proj3'},{d:1,r:6,k:'tl_curriculum'},{d:1,r:7,k:'tl_strategy'},{d:1,r:8,k:'tl_eval'},{d:1,r:9,k:'tl_design_present'},
+    {d:2,r:0,k:'tl_idea'},{d:2,r:1,k:'tl_apply'}
+   ]},
+  {id:'t3',label:'AI 지식 역량 강화 (심화)',dot:'#854F0B',days:['1일차','2일차','3일차'],
+   note:'총 22차시 (공통2 + 모듈20) · 5차시 내외 주제별 모듈 4개 선택',warn:null,
+   times:[TIMES,TIMES,TIMES],
+   initial:[
+    {d:0,r:0,k:'am_orientation'},{d:0,r:1,k:'am_keynote'},{d:0,r:2,k:'am_modA1'},{d:0,r:3,k:'am_modA2'},
+    {d:0,r:5,k:'am_modAd'},{d:0,r:6,k:'am_modB0'},{d:0,r:7,k:'am_modA3'},
+    {d:1,r:0,k:'am_modB1'},{d:1,r:1,k:'am_modB2'},{d:1,r:2,k:'am_modBd'},{d:1,r:3,k:'am_modC1'},
+    {d:1,r:5,k:'am_modC2'},{d:1,r:6,k:'am_modCd'},{d:1,r:7,k:'am_modD0'},{d:1,r:8,k:'am_link'},{d:1,r:9,k:'am_free'},
+    {d:2,r:0,k:'am_modD1'},{d:2,r:1,k:'am_modD2'},{d:2,r:2,k:'am_modDd'},{d:2,r:3,k:'am_summary'},
+    {d:2,r:5,k:'am_idea'}
+   ]},
+  {id:'t4',label:'AI 수업·지식 역량 강화 (전문)',dot:'#993C1D',days:['1일차 (오후 시작)','2일차','3일차'],
+   note:'총 22차시 (공통2 + 분반20) · 분반 25~30명',
+   warn:'⚠ 제주(금~일): 점심 후 이동 → 13:00 입실·등록, 1일차 점심 미제공 · 여수(월~수): 오전 시작 가능, 1일차 점심 제공',
+   times:[TIMES_PM,TIMES,TIMES],
+   initial:[
+    {d:0,r:0,k:'co_orientation'},{d:0,r:1,k:'co_keynote'},{d:0,r:2,k:'co_keynote'},
+    {d:0,r:3,k:'co_curriculum'},{d:0,r:4,k:'co_framework'},{d:0,r:5,k:'co_proj1'},
+    {d:1,r:0,k:'co_proj2'},{d:1,r:1,k:'co_proj3'},{d:1,r:2,k:'co_proj4'},{d:1,r:3,k:'co_midpresent'},
+    {d:1,r:5,k:'co_proj5'},{d:1,r:6,k:'co_teamwork'},{d:1,r:7,k:'co_case'},{d:1,r:8,k:'co_case_dis'},{d:1,r:9,k:'co_policy'},
+    {d:2,r:0,k:'co_finalpresent1'},{d:2,r:1,k:'co_finalpresent2'},{d:2,r:2,k:'co_peer'},{d:2,r:3,k:'co_apply'},
+    {d:2,r:5,k:'co_idea'},{d:2,r:6,k:'co_network'}
+   ]}
+];
+
+// ── State ──
+var currentTab = 't1a';
+var state = {}; // state[tabId][dayIdx][rowIdx] = blockKey
+var customBlocks = {}; // key -> block def
+
+function initState() {
+  TABS.forEach(function(tab) {
+    state[tab.id] = {};
+    tab.days.forEach(function(_,di){ state[tab.id][di] = {}; });
+    tab.initial.forEach(function(item) {
+      var ts = tab.times[item.d][item.r];
+      if(ts && ts.t !== 'BREAK') state[tab.id][item.d][item.r] = item.k;
+    });
+  });
+}
+
+// ── Badge bg color ──
+var BADGE_MAP = {
+  'c-p-com':'#534AB7','c-i-com':'#4048B5','c-tl-com':'#0F6E56',
+  'c-am-com':'#854F0B','c-co-com':'#993C1D'
+};
+function getBadgeBg(colorClass) { return BADGE_MAP[colorClass] || '#888'; }
+
+// ── Render tabs ──
+function renderTabs() {
+  var html = '';
+  TABS.forEach(function(t) {
+    var active = t.id === currentTab ? ' active' : '';
+    html += '<button class="tab-btn' + active + '" data-tab="' + t.id + '" onclick="switchTab(\'' + t.id + '\')">';
+    html += '<span class="tdot" style="background:' + t.dot + '"></span>';
+    html += t.label + '</button>';
+  });
+  document.getElementById('tabNav').innerHTML = html;
+}
+
+// ── Render palette ──
+function renderPalette() {
+  var prefix = {t1a:'p_',t1b:'p_',t2:'tl_',t3:'am_',t4:'co_'}[currentTab];
+  var keys = Object.keys(BLOCKS).filter(function(k){ return k.indexOf(prefix) === 0 && !BLOCKS[k].isCustom; });
+  var html = '';
+  keys.forEach(function(key) {
+    var b = BLOCKS[key];
+    html += '<div class="palette-block ' + b.color + '" draggable="true" data-key="' + key + '" ondragstart="onPaletteDragStart(event,\'' + key + '\')">';
+    if(b.badge) html += '<div class="pb-badge" style="background:' + getBadgeBg(b.color) + ';color:#fff">' + b.badge + '</div>';
+    html += '<div class="pb-title">' + b.title + '</div>';
+    html += '<div class="pb-sub">' + (b.sub||'') + '</div>';
+    html += '</div>';
+  });
+  // custom blocks
+  var ckeys = Object.keys(customBlocks);
+  if(ckeys.length > 0) {
+    html += '<div class="palette-sep"></div>';
+    html += '<div class="palette-custom-title">내가 만든 블록</div>';
+    ckeys.forEach(function(key) {
+      var b = BLOCKS[key]; if(!b) return;
+      html += '<div class="custom-block-wrap">';
+      html += '<div class="palette-block" draggable="true" data-key="' + key + '" ondragstart="onPaletteDragStart(event,\'' + key + '\')" style="background:' + b._bg + ';border:1px solid ' + b._border + '">';
+      html += '<div class="pb-title">' + b.title + '</div>';
+      html += '<div class="pb-sub">' + (b.sub||'') + '</div>';
+      html += '</div>';
+      html += '<button class="del-custom-btn" onclick="deleteCustomBlock(\'' + key + '\')">✕</button>';
+      html += '</div>';
+    });
+  }
+  html += '<button class="palette-add-btn" onclick="openModal()"><span class="add-plus">+</span> 새 블록 만들기</button>';
+  document.getElementById('palette').innerHTML = html;
+}
+
+// ── Render table ──
+function renderTable() {
+  var wrap = document.getElementById('timetableWrap');
+  var html = '';
+  TABS.forEach(function(tab) {
+    var active = tab.id === currentTab ? ' active' : '';
+    html += '<div class="panel' + active + '" id="panel_' + tab.id + '">';
+    html += '<div class="panel-info">';
+    html += '<div class="ptitle" style="color:' + tab.dot + '">' + tab.label + '</div>';
+    if(tab.warn) {
+      html += '<div class="pdesc-warn">' + tab.warn + '</div>';
+    } else {
+      html += '<div class="pdesc">' + tab.note + '</div>';
+    }
+    html += '</div>';
+    html += '<div style="overflow-x:auto;border-radius:10px;border:1px solid var(--border)">';
+    html += buildTable(tab);
+    html += '</div></div>';
+  });
+  wrap.innerHTML = html;
+}
+
+function buildTable(tab) {
+  // collect all unique time slots across days in order
+  var allTimes = [];
+  var seen = {};
+  tab.times.forEach(function(dayTimes) {
+    dayTimes.forEach(function(slot) {
+      if(!seen[slot.t]) { seen[slot.t] = true; allTimes.push(slot); }
+    });
+  });
+  // per-day map: timeLabel -> rowIndex
+  var dayMaps = tab.times.map(function(dayTimes) {
+    var m = {};
+    dayTimes.forEach(function(slot, ri) { m[slot.t] = ri; });
+    return m;
+  });
+
+  var thead = '<thead><tr><th style="width:100px">시간</th>';
+  tab.days.forEach(function(d){ thead += '<th class="ctr">' + d + '</th>'; });
+  thead += '</tr></thead>';
+
+  var tbody = '<tbody>';
+  allTimes.forEach(function(ts) {
+    if(ts.t === 'BREAK') {
+      tbody += '<tr><td class="break-cell" colspan="' + (tab.days.length+1) + '">🍽 점심시간 &nbsp;13:00 – 14:00</td></tr>';
+      return;
+    }
+    tbody += '<tr><td class="time-cell"><div class="time-main">' + ts.t + '</div><div class="time-num">' + ts.n + '</div></td>';
+    tab.days.forEach(function(_, di) {
+      var ri = dayMaps[di][ts.t];
+      if(ri === undefined) {
+        tbody += '<td class="empty-cell"></td>';
+        return;
+      }
+      var key = state[tab.id][di] ? state[tab.id][di][ri] : null;
+      tbody += '<td>';
+      tbody += '<div class="drop-zone' + (key?'':' empty-hint') + '" data-tab="' + tab.id + '" data-day="' + di + '" data-row="' + ri + '" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,this)">';
+      if(key) tbody += renderBlock(key, tab.id, di, ri);
+      tbody += '</div></td>';
+    });
+    tbody += '</tr>';
+  });
+  tbody += '</tbody>';
+  return '<table class="tt">' + thead + tbody + '</table>';
+}
+
+function renderBlock(key, tabId, di, ri) {
+  var b = BLOCKS[key]; if(!b) return '';
+  var styleAttr = b.isCustom ? ' style="background:' + b._bg + ';border:1px solid ' + b._border + '"' : '';
+  var colorClass = b.isCustom ? '' : b.color;
+  var html = '<div class="sess-block ' + colorClass + '"' + styleAttr + ' draggable="true"';
+  html += ' data-key="' + key + '" data-tab="' + tabId + '" data-day="' + di + '" data-row="' + ri + '"';
+  html += ' ondragstart="onCellDragStart(event,\'' + key + '\',\'' + tabId + '\',' + di + ',' + ri + ')">';
+  if(b.badge) html += '<span class="sb-badge" style="background:' + getBadgeBg(b.color||'') + ';color:#fff">' + b.badge + '</span>';
+  html += '<div class="sb-title">' + b.title + '</div>';
+  html += '<div class="sb-sub">' + (b.sub||'') + '</div>';
+  html += '<button class="del-btn" onclick="deleteBlock(\'' + tabId + '\',' + di + ',' + ri + ')">✕</button>';
+  html += '</div>';
+  return html;
+}
+
+function renderCounters() {
+  var tab = TABS.find(function(t){ return t.id===currentTab; });
+  var html = '';
+  var total = 0;
+  tab.days.forEach(function(d, di) {
+    var cnt = Object.keys(state[currentTab][di]||{}).filter(function(k){ return state[currentTab][di][k]; }).length;
+    total += cnt;
+    html += '<div class="counter"><span>' + d + '</span><span class="cnt">' + cnt + '차시</span></div>';
+  });
+  html += '<div class="counter" style="border:1px solid var(--gray-400)"><span>합계</span><span class="cnt">' + total + '차시</span></div>';
+  document.getElementById('counterWrap').innerHTML = html;
+}
+
+// ── Drag ──
+var dragData = null;
+
+function onPaletteDragStart(e, key) {
+  dragData = {source:'palette', key:key};
+  e.dataTransfer.effectAllowed = 'copy';
+}
+function onCellDragStart(e, key, tabId, di, ri) {
+  dragData = {source:'cell', key:key, tabId:tabId, di:di, ri:ri};
+  e.dataTransfer.effectAllowed = 'move';
+  e.currentTarget.classList.add('dragging');
+}
+function onDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function onDrop(e, el) {
+  e.preventDefault(); el.classList.remove('drag-over');
+  if(!dragData) return;
+  var tTab = el.dataset.tab, tDay = parseInt(el.dataset.day), tRow = parseInt(el.dataset.row);
+  var tab = TABS.find(function(t){ return t.id===tTab; });
+  if(!tab) return;
+  var ts = tab.times[tDay][tRow];
+  if(!ts || ts.t==='BREAK') return;
+  if(!state[tTab][tDay]) state[tTab][tDay] = {};
+  if(dragData.source==='palette') {
+    state[tTab][tDay][tRow] = dragData.key;
+  } else {
+    var existing = (state[tTab][tDay]||{})[tRow] || null;
+    state[tTab][tDay][tRow] = dragData.key;
+    if(!state[dragData.tabId][dragData.di]) state[dragData.tabId][dragData.di] = {};
+    if(existing) state[dragData.tabId][dragData.di][dragData.ri] = existing;
+    else delete state[dragData.tabId][dragData.di][dragData.ri];
+  }
+  dragData = null;
+  rerenderAll();
+  showToast('블록이 이동됐어요 ✓');
+}
+
+var trashEl = document.getElementById('trashZone');
+trashEl.addEventListener('dragover', function(e){ e.preventDefault(); trashEl.classList.add('drag-over'); });
+trashEl.addEventListener('dragleave', function(){ trashEl.classList.remove('drag-over'); });
+trashEl.addEventListener('drop', function(e){
+  e.preventDefault(); trashEl.classList.remove('drag-over');
+  if(dragData && dragData.source==='cell') {
+    delete state[dragData.tabId][dragData.di][dragData.ri];
+    dragData = null; rerenderAll(); showToast('블록이 삭제됐어요');
+  }
+});
+document.addEventListener('dragend', function(){
+  document.querySelectorAll('.dragging').forEach(function(el){ el.classList.remove('dragging'); });
+  dragData = null;
+});
+
+function deleteBlock(tabId, di, ri) {
+  if(state[tabId] && state[tabId][di]) { delete state[tabId][di][ri]; rerenderAll(); showToast('삭제됐어요'); }
+}
+
+// ── Controls ──
+function switchTab(id) {
+  currentTab = id; renderTabs();
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  var p = document.getElementById('panel_'+id); if(p) p.classList.add('active');
+  renderPalette(); renderCounters();
+}
+function resetCurrent() {
+  var tab = TABS.find(function(t){ return t.id===currentTab; });
+  tab.days.forEach(function(_,di){ state[currentTab][di] = {}; });
+  tab.initial.forEach(function(item) {
+    var ts = tab.times[item.d][item.r];
+    if(ts && ts.t!=='BREAK') state[currentTab][item.d][item.r] = item.k;
+  });
+  rerenderAll(); showToast('초기 일정으로 복원했어요 ↩');
+}
+function rerenderAll() { renderTable(); renderCounters(); }
+function exportHTML() {
+  var blob = new Blob([document.documentElement.outerHTML],{type:'text/html'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'ai_timetable_edited.html'; a.click(); showToast('저장됐어요 💾');
+}
+function showToast(msg) {
+  var t = document.getElementById('toast'); t.textContent = msg;
+  t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); }, 2000);
+}
+
+// ── Custom block modal ──
+var COLOR_OPTIONS = [
+  {id:'c1',bg:'#E0DEFA',border:'#AFA9EC'},
+  {id:'c2',bg:'#C8EDE0',border:'#9FE1CB'},
+  {id:'c3',bg:'#FDE3B0',border:'#FAC775'},
+  {id:'c4',bg:'#FADDD3',border:'#F5C4B3'},
+  {id:'c5',bg:'#DBEAFE',border:'#93C5FD'},
+  {id:'c6',bg:'#F1EFE8',border:'#D3D1C7'}
+];
+var selectedColorId = 'c1';
+
+function renderColorRow() {
+  var html = '';
+  COLOR_OPTIONS.forEach(function(c) {
+    var sel = c.id === selectedColorId ? ' sel' : '';
+    html += '<div class="color-swatch' + sel + '" style="background:' + c.bg + '" onclick="selectColor(\'' + c.id + '\')"></div>';
+  });
+  document.getElementById('colorRow').innerHTML = html;
+}
+function selectColor(id) { selectedColorId = id; renderColorRow(); }
+function openModal() {
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newSub').value = '';
+  selectedColorId = 'c1';
+  renderColorRow();
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(function(){ document.getElementById('newTitle').focus(); }, 150);
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalOverlay').addEventListener('click', function(e){
+  if(e.target === this) closeModal();
+});
+function submitNewBlock() {
+  var title = document.getElementById('newTitle').value.trim();
+  if(!title) { document.getElementById('newTitle').focus(); return; }
+  var sub = document.getElementById('newSub').value.trim();
+  var color = COLOR_OPTIONS.find(function(c){ return c.id===selectedColorId; }) || COLOR_OPTIONS[0];
+  var key = 'custom_' + Date.now();
+  BLOCKS[key] = {color:'',isCustom:true,_bg:color.bg,_border:color.border,title:title,sub:sub};
+  customBlocks[key] = BLOCKS[key];
+  closeModal(); renderPalette(); showToast('팔레트에 추가됐어요 ✓');
+}
+function deleteCustomBlock(key) {
+  delete BLOCKS[key]; delete customBlocks[key];
+  renderPalette(); showToast('커스텀 블록 삭제됐어요');
+}
+
+// ── Init ──
+initState();
+renderTabs();
+renderPalette();
+renderTable();
+renderCounters();
+</script>
+</body>
+</html>
